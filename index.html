@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <!-- ENCODING -->
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta http-equiv="Content-Language" content="pt-BR">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Disciplinar - Cubbo</title>
+
+  <!-- Chart.js para os gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Firebase v8 (mais simples de usar direto no HTML) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+  <style>
+    /* Fonte com suporte a emoji */
+    body {
+      font-family:
+        -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Apple Color Emoji", "Noto Color Emoji",
+        system-ui, sans-serif;
+      background: #f2f4f7;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ---------------- LOGIN SCREEN ---------------- */
+    #loginScreen {
+      max-width: 400px;
+      margin: 120px auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      display: none;
+    }
+
+    #loginScreen h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #1d3557;
+    }
+
+    #loginScreen p {
+      font-size: 13px;
+      color: #555;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-top: 10px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    #loginBtn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 20px;
+      background: #0057FF;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #loginBtn:hover {
+      background: #0049D9;
+    }
+
+    /* ---------------- PORTAL ---------------- */
+    #portal {
+      display: none;
+    }
+
+    /* ---------------- HEADER ---------------- */
+    header {
+      background: #0057FF;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+    }
+
+    header .logo {
+      height: 62px;
+      filter: brightness(1.2);
+    }
+
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    #adminPanelBtn, #logoutBtn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    #adminPanelBtn:hover, #logoutBtn:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    #adminPanelBtn {
+      display: none; /* só admin */
+    }
+
+    /* ---------------- TABS PRINCIPAIS ---------------- */
+    .tabs {
+      display: flex;
+      background: #0049D9;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 15px;
+      text-align: center;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: #003BB3;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    label {
+      font-weight: bold;
+      margin-top: 15px;
+      display: block;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      resize: vertical;
+      margin-top: 5px;
+      box-sizing: border-box;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #0057FF;
+      color: #fff;
+      font-size: 16px;
+      margin-top: 20px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #003BB3;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    /* ---------------- CARDS ---------------- */
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-left: 6px solid #0057FF;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .item.admin-row {
+      cursor: default;
+      border-left-color: #888;
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      background: #333;
+      border-radius: 50%;
+      color: #fff;
+      font-weight: bold;
+      font-size: 18px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .stats {
+      padding: 15px;
+      background: #eef2f7;
+      border-radius: 10px;
+      border-left: 6px solid #0057FF;
+      margin-bottom: 20px;
+    }
+
+    .anexo-link {
+      color: #0057FF;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .anexo-link:hover {
+      text-decoration: underline;
+    }
+
+    small.aviso {
+      font-size: 12px;
+      color: #e63946;
+    }
+
+    /* ---------------- AUTOCOMPLETE COLABORADORES ---------------- */
+    .autocomplete-wrapper {
+      position: relative;
+    }
+
+    #colabSugestoes {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      max-height: 180px;
+      overflow-y: auto;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      z-index: 20;
+      display: none;
+    }
+
+    .sugestao-item {
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .sugestao-item:hover {
+      background: #f3f4f6;
+    }
+
+    /* ---------------- BADGES / REVISADO ---------------- */
+    .badge-revisado {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 11px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .badge-pendente {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 11px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .admin-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+      margin-left: 10px;
+    }
+
+    .admin-pill-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: #e63946;
+      color: #fff;
+    }
+
+    .admin-pill-btn.secondary {
+      background: #0f766e;
+    }
+
+    .admin-pill-btn.secondary.off {
+      background: #6b7280;
+    }
+
+    .admin-pill-btn:hover {
+      opacity: 0.9;
+    }
+
+    .admin-subtitle {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    /* ---------------- MODAIS (ADMIN + COLAB) ---------------- */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-content {
+      background: #fff;
+      width: 95%;
+      max-width: 900px;
+      max-height: 90vh;
+      border-radius: 16px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalEnter 0.2s ease-out;
+    }
+
+    .modal-header {
+      padding: 12px 20px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f9fafb;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+    }
+
+    .modal-body {
+      padding: 16px 20px 20px;
+      overflow-y: auto;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .admin-tab {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .admin-tab.active {
+      background: #0057FF;
+      color: #fff;
+    }
+
+    .admin-section {
+      margin-top: 10px;
+    }
+
+    @keyframes modalEnter {
+      from {
+        transform: translateY(12px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    textarea.mass-input {
+      min-height: 120px;
+      font-size: 13px;
+    }
+
+    /* ---------------- REVISÃO - DASHBOARD ---------------- */
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-mini {
+      flex: 1 1 180px;
+      background: #f9fafb;
+      border-radius: 10px;
+      padding: 10px 14px;
+      border-left: 4px solid #0057FF;
+    }
+
+    .card-mini h4 {
+      margin: 0 0 4px 0;
+      font-size: 13px;
+      color: #4b5563;
+    }
+
+    .card-mini strong {
+      font-size: 18px;
+    }
+
+    .charts-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .chart-box {
+      flex: 1 1 260px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .chart-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      color: #4b5563;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <h2>Acesso ao Portal Cubbo 🔐</h2>
+  <p>Primeiro acesso: <strong>admin / 1234</strong>. Depois cadastre usuários no painel.</p>
+  <input type="text" id="loginUser" placeholder="Usuário">
+  <input type="password" id="loginPass" placeholder="Senha">
+  <button id="loginBtn">Entrar</button>
+</div>
+
+<!-- PORTAL -->
+<div id="portal">
+
+  <!-- HEADER -->
+  <header>
+    <img src="logo-cubbo.png" alt="Cubbo" class="logo">
+    <div class="user-area">
+      <span id="usernameDisplay">👤 Usuário</span>
+      <button id="adminPanelBtn">Painel Administrativo</button>
+      <button id="logoutBtn">Sair</button>
+    </div>
+  </header>
+
+  <!-- TABS PRINCIPAIS -->
+  <div class="tabs">
+    <div class="tab active" data-page="registro">Registrar</div>
+    <div class="tab" data-page="consulta">Histórico</div>
+    <div class="tab" id="tabRevisao" data-page="revisao">Revisão</div>
+  </div>
+
+  <!-- REGISTRO -->
+  <div class="container page active" id="registro">
+    <h2>Novo Registro ✍️</h2>
+
+    <form id="form-registro">
+      <label>Colaborador</label>
+      <div class="autocomplete-wrapper">
+        <input
+          type="text"
+          id="colaboradorInput"
+          placeholder="Digite para buscar o colaborador..."
+          autocomplete="off"
+          required
+        >
+        <div id="colabSugestoes"></div>
+      </div>
+      <small id="semColabAviso" class="aviso" style="display:none;">
+        Nenhum colaborador cadastrado. Peça a um admin para adicionar.
+      </small>
+
+      <label>Tipo</label>
+      <select id="tipo">
+        <option value="feedback">Feedback 😀</option>
+        <option value="advertencia">Advertência ⚠️</option>
+      </select>
+
+      <label>Motivo</label>
+      <select id="motivo" required>
+        <option value="" disabled selected>Selecione o motivo</option>
+        <option value="Falta injustificada">Falta injustificada</option>
+        <option value="Indisciplina">Indisciplina</option>
+        <option value="Desídia">Desídia</option>
+        <option value="Baixa produtividade">Baixa produtividade</option>
+        <option value="Erro de processo">Erro de processo</option>
+        <option value="Falha operacional">Falha operacional</option>
+        <option value="Conduta inadequada">Conduta inadequada</option>
+        <option value="Falha de comunicação">Falha de comunicação</option>
+        <option value="Descumprimento de regras internas">Descumprimento de regras internas</option>
+        <option value="Outro">Outro</option>
+      </select>
+      <input
+        type="text"
+        id="motivoOutro"
+        placeholder="Descreva o motivo"
+        style="display:none; margin-top:8px;"
+      >
+
+      <label>Descrição</label>
+      <textarea id="descricao" required></textarea>
+
+      <label>Anexo (obrigatório)</label>
+      <input type="file" id="anexo" required>
+
+      <button type="submit">Salvar Registro</button>
+    </form>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="container page" id="consulta">
+    <h2>Colaboradores Registrados 📋</h2>
+
+    <label>Buscar colaborador</label>
+    <input type="text" id="buscarColaborador">
+
+    <div id="listaGeral"></div>
+  </div>
+
+  <!-- REVISÃO -->
+  <div class="container page" id="revisao">
+    <h2>Revisão de Registros 🔍</h2>
+    <p class="admin-subtitle">
+      Somente registros pendentes de revisão aparecem aqui. Admin e Revisores podem marcar como revisados.
+    </p>
+
+    <div id="revisaoResumo" class="cards-row"></div>
+
+    <div class="charts-row">
+      <div class="chart-box">
+        <h4>Pendentes por motivo</h4>
+        <canvas id="chartMotivo"></canvas>
+      </div>
+      <div class="chart-box">
+        <h4>Pendentes por colaborador</h4>
+        <canvas id="chartColab"></canvas>
+      </div>
+    </div>
+
+    <h3>Registros pendentes</h3>
+    <div id="listaPendentesRevisao"></div>
+  </div>
+
+</div>
+
+<!-- MODAL ADMIN -->
+<div id="adminModal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Painel Administrativo ⚙️</h3>
+      <button id="fecharAdminX" class="close-btn" title="Fechar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="admin-tabs">
+        <button type="button" class="admin-tab active" data-section="colabs">Colaboradores</button>
+        <button type="button" class="admin-tab" data-section="gestores">Gestores</button>
+        <button type="button" class="admin-tab" data-section="revisores">Revisores</button>
+        <button type="button" class="admin-tab" data-section="registros">Registros</button>
+        <button type="button" id="fecharAdmin" style="margin-left:auto;">Fechar</button>
+      </div>
+
+      <!-- Colaboradores -->
+      <div id="admin-colabs" class="admin-section">
+        <h3>Colaboradores</h3>
+        <p class="admin-subtitle">
+          Adicione ou remova colaboradores disponíveis para registro.
+        </p>
+
+        <form id="form-add-colab">
+          <label>Nome do colaborador</label>
+          <input type="text" id="novoColabNome" required>
+          <button type="submit">Adicionar colaborador</button>
+        </form>
+
+        <form id="form-add-colab-massa">
+          <label>Adicionar colaboradores em massa (um por linha)</label>
+          <textarea id="novoColabLista" class="mass-input" placeholder="Exemplo:
+João Silva
+Maria Costa
+Ana Paula"></textarea>
+          <button type="submit">Adicionar em massa</button>
+        </form>
+
+        <div id="listaColabsAdmin" style="margin-top:15px;"></div>
+      </div>
+
+      <!-- Gestores -->
+      <div id="admin-gestores" class="admin-section" style="display:none;">
+        <h3>Gestores</h3>
+        <p class="admin-subtitle">
+          Usuários com acesso para registrar e consultar, mas sem poder de exclusão.
+        </p>
+        <form id="form-add-gestor">
+          <label>Usuário do gestor</label>
+          <input type="text" id="novoGestorUser" required>
+          <label>Senha</label>
+          <input type="password" id="novoGestorPass" required>
+          <button type="submit">Adicionar gestor</button>
+        </form>
+        <div id="listaGestoresAdmin" style="margin-top:15px;"></div>
+      </div>
+
+      <!-- Revisores -->
+      <div id="admin-revisores" class="admin-section" style="display:none;">
+        <h3>Revisores</h3>
+        <p class="admin-subtitle">
+          Usuários com acesso à aba de Revisão para validar registros, sem poder excluir.
+        </p>
+        <form id="form-add-revisor">
+          <label>Usuário do revisor</label>
+          <input type="text" id="novoRevisorUser" required>
+          <label>Senha</label>
+          <input type="password" id="novoRevisorPass" required>
+          <button type="submit">Adicionar revisor</button>
+        </form>
+        <div id="listaRevisoresAdmin" style="margin-top:15px;"></div>
+      </div>
+
+      <!-- Registros -->
+      <div id="admin-registros" class="admin-section" style="display:none;">
+        <h3>Registros</h3>
+        <p class="admin-subtitle">
+          Visualize, marque como revisado e, se necessário, exclua feedbacks e advertências.
+        </p>
+        <div id="listaRegistrosAdmin"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL HISTÓRICO COLABORADOR -->
+<div id="colabModal" class="modal-overlay">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="colabModalTitle">Histórico do colaborador</h3>
+      <button id="fecharColabX" class="close-btn" title="Fechar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="colabStatsModal"></div>
+      <div id="colabListaModal" style="margin-top:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- FIREBASE INIT ---------------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyBEnx5kqVWw8B9qFusldt0yuMel_y_G1Lg",
+  authDomain: "portal-disciplinar-cubbo.firebaseapp.com",
+  projectId: "portal-disciplinar-cubbo",
+  storageBucket: "portal-disciplinar-cubbo.firebasestorage.app",
+  messagingSenderId: "564156494098",
+  appId: "1:564156494098:web:614178d46d0077fdbf83cb"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* ---------------- ESTADO LOCAL ---------------- */
+let registrosCache = [];
+let colaboradoresCache = [];
+
+let usuarioLogado = null; // {usuario, tipo}
+
+/* ---------------- LOGIN (via Firestore) ---------------- */
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "1234";
+
+function salvarSessao(u, tipo) {
+  usuarioLogado = { usuario: u, tipo };
+  localStorage.setItem("usuarioLogado", JSON.stringify(usuarioLogado));
+}
+
+function carregarSessao() {
+  const s = localStorage.getItem("usuarioLogado");
+  if (s) {
+    try {
+      usuarioLogado = JSON.parse(s);
+    } catch (e) {
+      usuarioLogado = null;
+    }
+  }
+}
+
+async function checkLogin() {
+  carregarSessao();
+
+  if (usuarioLogado) {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("portal").style.display = "block";
+
+    document.getElementById("usernameDisplay").textContent =
+      "👤 " + usuarioLogado.usuario;
+
+    if (usuarioLogado.tipo === "admin") {
+      document.getElementById("adminPanelBtn").style.display = "inline-block";
+    } else {
+      document.getElementById("adminPanelBtn").style.display = "none";
+    }
+
+    const tabRevisao = document.getElementById("tabRevisao");
+    if (usuarioLogado.tipo === "admin" || usuarioLogado.tipo === "revisor") {
+      tabRevisao.style.display = "block";
+    } else {
+      tabRevisao.style.display = "none";
+    }
+
+    await carregarColaboradores();
+    await carregarRegistros();
+    const tabAtiva = document.querySelector(".tab.active")?.dataset?.page;
+    if (tabAtiva === "revisao") renderRevisaoDashboard();
+
+  } else {
+    document.getElementById("portal").style.display = "none";
+    document.getElementById("loginScreen").style.display = "block";
+  }
+}
+
+document.getElementById("loginBtn").onclick = async () => {
+  const u = document.getElementById("loginUser").value.trim();
+  const p = document.getElementById("loginPass").value;
+
+  let tipo = null;
+
+  try {
+    const snap = await db.collection("usuarios")
+      .where("usuario", "==", u)
+      .where("senha", "==", p)
+      .limit(1)
+      .get();
+
+    if (!snap.empty) {
+      const doc = snap.docs[0];
+      tipo = doc.data().tipo || "gestor";
+    } else {
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        tipo = "admin";
+      }
+    }
+  } catch (e) {
+    console.error("Erro ao consultar usuarios:", e);
+  }
+
+  if (!tipo) {
+    alert("Usuário ou senha incorretos!");
+    return;
+  }
+
+  salvarSessao(u, tipo);
+  location.reload();
+};
+
+document.getElementById("logoutBtn").onclick = () => {
+  localStorage.removeItem("usuarioLogado");
+  usuarioLogado = null;
+  location.reload();
+};
+
+/* ---------------- TABS PRINCIPAIS ---------------- */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = async () => {
+    if (tab.style.display === "none") return;
+
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.page).classList.add("active");
+
+    if (tab.dataset.page === "consulta") {
+      renderListaGeral();
+    } else if (tab.dataset.page === "revisao") {
+      renderRevisaoDashboard();
+    }
+  };
+});
+
+/* ---------------- AVATAR ---------------- */
+function getInitials(nome) {
+  const p = nome.trim().split(" ");
+  if (p.length === 1) return p[0][0].toUpperCase();
+  return (p[0][0] + p[p.length - 1][0]).toUpperCase();
+}
+
+function gerarCor(nome) {
+  let hash = 0;
+  for (let c of nome) {
+    hash = c.charCodeAt(0) + ((hash << 5) - hash);
+  }
+  return `hsl(${hash % 360}, 60%, 45%)`;
+}
+
+/* ---------------- AUTOCOMPLETE COLABORADORES ---------------- */
+const colabInput = document.getElementById("colaboradorInput");
+const colabSugestoes = document.getElementById("colabSugestoes");
+const semColabAviso = document.getElementById("semColabAviso");
+
+function atualizarAutocompleteAviso() {
+  if (colaboradoresCache.length === 0) {
+    semColabAviso.style.display = "block";
+    colabInput.disabled = true;
+  } else {
+    semColabAviso.style.display = "none";
+    colabInput.disabled = false;
+  }
+}
+
+function mostrarSugestoesColab(texto) {
+  const termo = texto.toLowerCase().trim();
+  colabSugestoes.innerHTML = "";
+
+  if (!termo) {
+    colabSugestoes.style.display = "none";
+    return;
+  }
+
+  const filtrados = colaboradoresCache.filter(c =>
+    c.nome.toLowerCase().includes(termo)
+  );
+
+  if (filtrados.length === 0) {
+    colabSugestoes.style.display = "none";
+    return;
+  }
+
+  filtrados.forEach(c => {
+    const div = document.createElement("div");
+    div.classList.add("sugestao-item");
+    div.textContent = c.nome;
+    div.onclick = () => {
+      colabInput.value = c.nome;
+      colabSugestoes.style.display = "none";
+    };
+    colabSugestoes.appendChild(div);
+  });
+
+  colabSugestoes.style.display = "block";
+}
+
+colabInput.addEventListener("input", e => {
+  mostrarSugestoesColab(e.target.value);
+});
+
+document.addEventListener("click", e => {
+  if (!colabSugestoes.contains(e.target) && e.target !== colabInput) {
+    colabSugestoes.style.display = "none";
+  }
+});
+
+/* ---------------- MOTIVO (select + Outro) ---------------- */
+const motivoSelect = document.getElementById("motivo");
+const motivoOutroInput = document.getElementById("motivoOutro");
+
+motivoSelect.addEventListener("change", () => {
+  if (motivoSelect.value === "Outro") {
+    motivoOutroInput.style.display = "block";
+  } else {
+    motivoOutroInput.style.display = "none";
+    motivoOutroInput.value = "";
+  }
+});
+
+/* ---------------- CARREGAR DADOS DO FIRESTORE ---------------- */
+async function carregarColaboradores() {
+  try {
+    const snap = await db.collection("colaboradores").orderBy("nome").get();
+    colaboradoresCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.error("Erro ao carregar colaboradores:", e);
+  }
+  atualizarAutocompleteAviso();
+}
+
+async function carregarRegistros() {
+  try {
+    const snap = await db.collection("registros").get();
+    registrosCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.error("Erro ao carregar registros:", e);
+  }
+}
+
+/* ---------------- REGISTRO (GESTOR / ADMIN / REVISOR) ---------------- */
+document.getElementById("form-registro").onsubmit = async e => {
+  e.preventDefault();
+
+  if (colaboradoresCache.length === 0) {
+    alert("Nenhum colaborador cadastrado. Peça a um admin para adicionar.");
+    return;
+  }
+
+  const nome = colabInput.value.trim();
+  if (!colaboradoresCache.some(c => c.nome === nome)) {
+    alert("Selecione um colaborador válido da lista.");
+    return;
+  }
+
+  const tipo = document.getElementById("tipo").value;
+  const descricao = document.getElementById("descricao").value.trim();
+  const file = document.getElementById("anexo").files[0];
+
+  if (!file) {
+    alert("Anexo obrigatório!");
+    return;
+  }
+
+  let motivoFinal = motivoSelect.value;
+  if (!motivoFinal) {
+    alert("Selecione um motivo.");
+    return;
+  }
+  if (motivoFinal === "Outro") {
+    motivoFinal = motivoOutroInput.value.trim();
+    if (!motivoFinal) {
+      alert("Descreva o motivo em 'Outro'.");
+      return;
+    }
+  }
+
+  const nomeAnexo = file.name;
+  let anexoBase64 = "";
+
+  try {
+    anexoBase64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = err => reject(err);
+      reader.readAsDataURL(file);
+    });
+  } catch (e) {
+    console.error("Erro ao ler arquivo:", e);
+    alert("Erro ao processar anexo. Tente novamente.");
+    return;
+  }
+
+  const usuarioNome = usuarioLogado?.usuario || "desconhecido";
+
+  try {
+    await db.collection("registros").add({
+      nome,
+      tipo,
+      motivo: motivoFinal,
+      descricao,
+      data: new Date().toLocaleString(),
+      anexo: anexoBase64,
+      anexoNome: nomeAnexo,
+      criadoPor: usuarioNome,
+      revisado: false,
+      revisadoEm: null,
+      revisadoPor: null
+    });
+    await carregarRegistros();
+    alert("Registro salvo com sucesso! 🎉");
+    e.target.reset();
+    colabSugestoes.style.display = "none";
+    motivoOutroInput.style.display = "none";
+  } catch (e) {
+    console.error("Erro ao salvar registro:", e);
+    alert("Erro ao salvar o registro.");
+  }
+};
+
+/* ---------------- HISTÓRICO - LISTA DE COLABORADORES ---------------- */
+function renderListaGeral(filtro = "") {
+  const lista = document.getElementById("listaGeral");
+  lista.innerHTML = "";
+
+  const nomes = [...new Set(registrosCache.map(r => r.nome))]
+    .filter(n => n.toLowerCase().includes(filtro.toLowerCase()));
+
+  if (nomes.length === 0) {
+    lista.innerHTML = "<p>Nenhum registro encontrado.</p>";
+    return;
+  }
+
+  nomes.forEach(nome => {
+    const item = document.createElement("div");
+    item.classList.add("item");
+
+    item.innerHTML = `
+      <div class="avatar" style="background:${gerarCor(nome)}">${getInitials(nome)}</div>
+      <div><strong>${nome}</strong><br>(Clique para ver histórico)</div>
+    `;
+
+    item.onclick = () => abrirHistoricoColab(nome);
+    lista.appendChild(item);
+  });
+}
+
+document.getElementById("buscarColaborador").oninput = e =>
+  renderListaGeral(e.target.value);
+
+/* ---------------- MODAL HISTÓRICO DO COLABORADOR ---------------- */
+const colabModal = document.getElementById("colabModal");
+const fecharColabX = document.getElementById("fecharColabX");
+const colabModalTitle = document.getElementById("colabModalTitle");
+const colabStatsModal = document.getElementById("colabStatsModal");
+const colabListaModal = document.getElementById("colabListaModal");
+
+function abrirHistoricoColab(nome) {
+  const dados = registrosCache.filter(r => r.nome === nome);
+
+  const revisados = dados.filter(r => r.revisado);
+  const pendentes = dados.filter(r => !r.revisado);
+
+  const fbRev = revisados.filter(r => r.tipo === "feedback").length;
+  const adRev = revisados.filter(r => r.tipo === "advertencia").length;
+
+  colabModalTitle.textContent = nome;
+
+  colabStatsModal.innerHTML = `
+    <div class="stats">
+      <strong>Resumo (somente revisados contam):</strong><br>
+      Feedbacks revisados: ${fbRev} 😀<br>
+      Advertências revisadas: ${adRev} ⚠️<br>
+      Registros pendentes de revisão: ${pendentes.length} ⌛
+    </div>
+  `;
+
+  colabListaModal.innerHTML = "";
+  dados.forEach(r => {
+    const motivo = r.motivo || "Não informado";
+    const revisado = !!r.revisado;
+    const criadoPor = r.criadoPor || "desconhecido";
+
+    const card = document.createElement("div");
+    card.classList.add("item");
+    card.style.cursor = "default";
+
+    card.innerHTML = `
+      <div class="avatar" style="background:${gerarCor(nome)}">${getInitials(nome)}</div>
+      <div>
+        <strong>${r.tipo.toUpperCase()}</strong> — ${r.data}<br>
+        <small>Motivo: ${motivo}</small><br>
+        <small>Criado por: ${criadoPor}</small><br>
+        ${revisado
+          ? `<span class="badge-revisado">✔ Revisado pelo admin/revisor</span>`
+          : `<span class="badge-pendente">⌛ Pendente de revisão</span>`
+        }
+        <p>${r.descricao}</p>
+        <a class="anexo-link" href="${r.anexo}" target="_blank" download="${r.anexoNome}">📎 Baixar anexo</a>
+      </div>
+    `;
+    colabListaModal.appendChild(card);
+  });
+
+  colabModal.style.display = "flex";
+}
+
+function fecharColabModal() {
+  colabModal.style.display = "none";
+}
+
+fecharColabX.onclick = fecharColabModal;
+colabModal.addEventListener("click", e => {
+  if (e.target === colabModal) fecharColabModal();
+});
+
+/* ---------------- MODAL ADMIN ---------------- */
+const adminModal = document.getElementById("adminModal");
+const adminPanelBtn = document.getElementById("adminPanelBtn");
+const fecharAdmin = document.getElementById("fecharAdmin");
+const fecharAdminX = document.getElementById("fecharAdminX");
+
+function abrirAdminModal() {
+  adminModal.style.display = "flex";
+  renderAdminViews();
+}
+
+function fecharAdminModal() {
+  adminModal.style.display = "none";
+}
+
+adminPanelBtn.onclick = abrirAdminModal;
+fecharAdmin.onclick = fecharAdminModal;
+fecharAdminX.onclick = fecharAdminModal;
+adminModal.addEventListener("click", e => {
+  if (e.target === adminModal) fecharAdminModal();
+});
+
+/* Tabs internas do painel admin */
+document.querySelectorAll(".admin-tab").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".admin-tab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".admin-section").forEach(s => s.style.display = "none");
+
+    btn.classList.add("active");
+    const section = btn.dataset.section;
+    if (section === "colabs") {
+      document.getElementById("admin-colabs").style.display = "block";
+    } else if (section === "gestores") {
+      document.getElementById("admin-gestores").style.display = "block";
+    } else if (section === "revisores") {
+      document.getElementById("admin-revisores").style.display = "block";
+    } else if (section === "registros") {
+      document.getElementById("admin-registros").style.display = "block";
+    }
+  };
+});
+
+/* ---------------- ADMIN: COLABORADORES ---------------- */
+async function renderColabsAdmin() {
+  const container = document.getElementById("listaColabsAdmin");
+  container.innerHTML = "";
+
+  await carregarColaboradores();
+
+  if (colaboradoresCache.length === 0) {
+    container.innerHTML = "<p>Nenhum colaborador cadastrado.</p>";
+    return;
+  }
+
+  colaboradoresCache.forEach((c, idx) => {
+    const row = document.createElement("div");
+    row.classList.add("item", "admin-row");
+    row.innerHTML = `
+      <div class="avatar" style="background:${gerarCor(c.nome)}">${getInitials(c.nome)}</div>
+      <div style="flex:1;">
+        <strong>${c.nome}</strong>
+      </div>
+      <button class="admin-pill-btn" data-id="${c.id}">Remover</button>
+    `;
+    container.appendChild(row);
+  });
+
+  container.querySelectorAll(".admin-pill-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      if (!confirm("Remover colaborador? Os registros dele continuam existindo.")) return;
+      try {
+        await db.collection("colaboradores").doc(id).delete();
+        await renderColabsAdmin();
+      } catch (e) {
+        console.error("Erro ao remover colaborador:", e);
+      }
+    };
+  });
+}
+
+document.getElementById("form-add-colab").onsubmit = async e => {
+  e.preventDefault();
+  const nome = document.getElementById("novoColabNome").value.trim();
+  if (!nome) return;
+
+  if (colaboradoresCache.some(c => c.nome === nome)) {
+    alert("Já existe colaborador com esse nome.");
+    return;
+  }
+
+  try {
+    await db.collection("colaboradores").add({ nome });
+    document.getElementById("novoColabNome").value = "";
+    await renderColabsAdmin();
+  } catch (e) {
+    console.error("Erro ao adicionar colaborador:", e);
+  }
+};
+
+/* Colaboradores em massa */
+document.getElementById("form-add-colab-massa").onsubmit = async e => {
+  e.preventDefault();
+  const texto = document.getElementById("novoColabLista").value;
+  const linhas = texto.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+
+  let adicionados = 0;
+  for (const nome of linhas) {
+    if (!colaboradoresCache.some(c => c.nome === nome)) {
+      try {
+        await db.collection("colaboradores").add({ nome });
+        adicionados++;
+      } catch (e) {
+        console.error("Erro ao adicionar colaborador em massa:", e);
+      }
+    }
+  }
+  alert(`Colaboradores adicionados: ${adicionados}`);
+  document.getElementById("novoColabLista").value = "";
+  await renderColabsAdmin();
+};
+
+/* ---------------- ADMIN: GESTORES ---------------- */
+async function renderGestoresAdmin() {
+  const container = document.getElementById("listaGestoresAdmin");
+  container.innerHTML = "";
+
+  let lista = [];
+  try {
+    const snap = await db.collection("usuarios").where("tipo", "==", "gestor").get();
+    lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.error("Erro ao carregar gestores:", e);
+  }
+
+  if (lista.length === 0) {
+    container.innerHTML = "<p>Nenhum gestor cadastrado.</p>";
+    return;
+  }
+
+  lista.forEach((g, idx) => {
+    const row = document.createElement("div");
+    row.classList.add("item", "admin-row");
+    row.innerHTML = `
+      <div class="avatar" style="background:#6b7280;">G</div>
+      <div style="flex:1;">
+        <strong>${g.usuario}</strong><br>
+        <span style="font-size:12px;color:#555;">Gestor</span>
+      </div>
+      <button class="admin-pill-btn" data-id="${g.id}">Remover</button>
+    `;
+    container.appendChild(row);
+  });
+
+  container.querySelectorAll(".admin-pill-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      if (!confirm("Remover gestor?")) return;
+      try {
+        await db.collection("usuarios").doc(id).delete();
+        await renderGestoresAdmin();
+      } catch (e) {
+        console.error("Erro ao remover gestor:", e);
+      }
+    };
+  });
+}
+
+document.getElementById("form-add-gestor").onsubmit = async e => {
+  e.preventDefault();
+  const user = document.getElementById("novoGestorUser").value.trim();
+  const pass = document.getElementById("novoGestorPass").value;
+
+  if (!user || !pass) return;
+
+  try {
+    const snap = await db.collection("usuarios")
+      .where("usuario", "==", user)
+      .limit(1)
+      .get();
+    if (!snap.empty) {
+      alert("Já existe um usuário com esse nome.");
+      return;
+    }
+
+    await db.collection("usuarios").add({
+      usuario: user,
+      senha: pass,
+      tipo: "gestor"
+    });
+
+    document.getElementById("novoGestorUser").value = "";
+    document.getElementById("novoGestorPass").value = "";
+    await renderGestoresAdmin();
+  } catch (e) {
+    console.error("Erro ao adicionar gestor:", e);
+  }
+};
+
+/* ---------------- ADMIN: REVISORES ---------------- */
+async function renderRevisoresAdmin() {
+  const container = document.getElementById("listaRevisoresAdmin");
+  container.innerHTML = "";
+
+  let lista = [];
+  try {
+    const snap = await db.collection("usuarios").where("tipo", "==", "revisor").get();
+    lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.error("Erro ao carregar revisores:", e);
+  }
+
+  if (lista.length === 0) {
+    container.innerHTML = "<p>Nenhum revisor cadastrado.</p>";
+    return;
+  }
+
+  lista.forEach((r, idx) => {
+    const row = document.createElement("div");
+    row.classList.add("item", "admin-row");
+    row.innerHTML = `
+      <div class="avatar" style="background:#16a34a;">R</div>
+      <div style="flex:1;">
+        <strong>${r.usuario}</strong><br>
+        <span style="font-size:12px;color:#555;">Revisor</span>
+      </div>
+      <button class="admin-pill-btn" data-id="${r.id}">Remover</button>
+    `;
+    container.appendChild(row);
+  });
+
+  container.querySelectorAll(".admin-pill-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      if (!confirm("Remover revisor?")) return;
+      try {
+        await db.collection("usuarios").doc(id).delete();
+        await renderRevisoresAdmin();
+      } catch (e) {
+        console.error("Erro ao remover revisor:", e);
+      }
+    };
+  });
+}
+
+document.getElementById("form-add-revisor").onsubmit = async e => {
+  e.preventDefault();
+  const user = document.getElementById("novoRevisorUser").value.trim();
+  const pass = document.getElementById("novoRevisorPass").value;
+
+  if (!user || !pass) return;
+
+  try {
+    const snap = await db.collection("usuarios")
+      .where("usuario", "==", user)
+      .limit(1)
+      .get();
+    if (!snap.empty) {
+      alert("Já existe um usuário com esse nome.");
+      return;
+    }
+
+    await db.collection("usuarios").add({
+      usuario: user,
+      senha: pass,
+      tipo: "revisor"
+    });
+
+    document.getElementById("novoRevisorUser").value = "";
+    document.getElementById("novoRevisorPass").value = "";
+    await renderRevisoresAdmin();
+  } catch (e) {
+    console.error("Erro ao adicionar revisor:", e);
+  }
+};
+
+/* ---------------- ADMIN: REGISTROS ---------------- */
+async function renderRegistrosAdmin() {
+  const container = document.getElementById("listaRegistrosAdmin");
+  container.innerHTML = "";
+
+  await carregarRegistros();
+
+  if (registrosCache.length === 0) {
+    container.innerHTML = "<p>Nenhum registro cadastrado.</p>";
+    return;
+  }
+
+  registrosCache.forEach((r, idx) => {
+    const revisado = !!r.revisado;
+    const criadoPor = r.criadoPor || "desconhecido";
+    const revisadoEm = r.revisadoEm || "";
+    const revisadoPor = r.revisadoPor || "";
+    const motivo = r.motivo || "Não informado";
+
+    const row = document.createElement("div");
+    row.classList.add("item", "admin-row");
+    row.innerHTML = `
+      <div class="avatar" style="background:${gerarCor(r.nome)}">${getInitials(r.nome)}</div>
+      <div style="flex:1;">
+        <strong>${r.nome}</strong> — ${r.tipo.toUpperCase()}<br>
+        <small>${r.data}</small><br>
+        <small>Motivo: ${motivo}</small><br>
+        <small>Criado por: ${criadoPor}</small><br>
+        ${revisado
+          ? `<span class="badge-revisado">✔ Revisado${revisadoEm ? " em " + revisadoEm : ""}${revisadoPor ? " por " + revisadoPor : ""}</span>`
+          : `<span class="badge-pendente">⌛ Pendente</span>`
+        }
+        <br>
+        <span style="font-size:13px;">${r.descricao}</span><br>
+        ${r.anexoNome ? `<a class="anexo-link" href="${r.anexo}" target="_blank" download="${r.anexoNome}">📎 Ver anexo</a>` : ""}
+      </div>
+      <div class="admin-actions">
+        <button
+          class="admin-pill-btn secondary ${revisado ? "off" : ""} revisar-btn"
+          data-id="${r.id}"
+        >
+          ${revisado ? "Desmarcar revisão" : "Marcar como revisado"}
+        </button>
+        <button class="admin-pill-btn remover-btn" data-id="${r.id}">
+          Excluir
+        </button>
+      </div>
+    `;
+    container.appendChild(row);
+  });
+
+  container.querySelectorAll(".remover-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      if (!confirm("Tem certeza que deseja excluir este registro?")) return;
+      try {
+        await db.collection("registros").doc(id).delete();
+        await renderRegistrosAdmin();
+        await renderRevisaoDashboard();
+        renderListaGeral(document.getElementById("buscarColaborador").value || "");
+      } catch (e) {
+        console.error("Erro ao excluir registro:", e);
+      }
+    };
+  });
+
+  container.querySelectorAll(".revisar-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      await toggleRevisaoRegistro(id);
+      await renderRegistrosAdmin();
+      await renderRevisaoDashboard();
+    };
+  });
+}
+
+/* Função comum para marcar/desmarcar revisão */
+async function toggleRevisaoRegistro(id) {
+  try {
+    const docRef = db.collection("registros").doc(id);
+    const snap = await docRef.get();
+    if (!snap.exists) return;
+    const r = snap.data();
+    const agora = new Date().toLocaleString();
+    const usuarioNome = usuarioLogado?.usuario || "admin";
+
+    if (r.revisado) {
+      await docRef.update({
+        revisado: false,
+        revisadoEm: null,
+        revisadoPor: null
+      });
+    } else {
+      await docRef.update({
+        revisado: true,
+        revisadoEm: agora,
+        revisadoPor: usuarioNome
+      });
+    }
+    await carregarRegistros();
+  } catch (e) {
+    console.error("Erro ao alterar revisão:", e);
+  }
+}
+
+/* Render geral do painel admin */
+function renderAdminViews() {
+  renderColabsAdmin();
+  renderGestoresAdmin();
+  renderRevisoresAdmin();
+  renderRegistrosAdmin();
+}
+
+/* ---------------- REVISÃO: DASHBOARD ---------------- */
+let chartMotivoInstance = null;
+let chartColabInstance = null;
+
+async function renderRevisaoDashboard() {
+  await carregarRegistros();
+
+  const pendentes = registrosCache.filter(r => !r.revisado);
+
+  const totalPendentes = pendentes.length;
+  const pendFeedback = pendentes.filter(r => r.tipo === "feedback").length;
+  const pendAdvert = pendentes.filter(r => r.tipo === "advertencia").length;
+
+  const motivoMap = {};
+  pendentes.forEach(r => {
+    const motivo = r.motivo || "Não informado";
+    motivoMap[motivo] = (motivoMap[motivo] || 0) + 1;
+  });
+  let motivoMais = "-";
+  let motivoMaisValor = 0;
+  Object.entries(motivoMap).forEach(([motivo, qtd]) => {
+    if (qtd > motivoMaisValor) {
+      motivoMaisValor = qtd;
+      motivoMais = motivo;
+    }
+  });
+
+  const revisaoResumo = document.getElementById("revisaoResumo");
+  revisaoResumo.innerHTML = `
+    <div class="card-mini">
+      <h4>Total pendentes</h4>
+      <strong>${totalPendentes}</strong>
+    </div>
+    <div class="card-mini">
+      <h4>Pendentes por tipo</h4>
+      <strong>FB: ${pendFeedback} / ADV: ${pendAdvert}</strong>
+    </div>
+    <div class="card-mini">
+      <h4>Motivo mais recorrente</h4>
+      <strong>${totalPendentes > 0 ? motivoMais : "-"}</strong>
+    </div>
+  `;
+
+  const motivoLabels = Object.keys(motivoMap);
+  const motivoValues = Object.values(motivoMap);
+
+  const ctxMotivo = document.getElementById("chartMotivo").getContext("2d");
+  if (chartMotivoInstance) chartMotivoInstance.destroy();
+  chartMotivoInstance = new Chart(ctxMotivo, {
+    type: "pie",
+    data: {
+      labels: motivoLabels,
+      datasets: [{
+        data: motivoValues
+      }]
+    },
+    options: {
+      plugins: {
+        legend: {
+          position: "bottom"
+        }
+      }
+    }
+  });
+
+  const colabMap = {};
+  pendentes.forEach(r => {
+    colabMap[r.nome] = (colabMap[r.nome] || 0) + 1;
+  });
+  const colabLabels = Object.keys(colabMap);
+  const colabValues = Object.values(colabMap);
+
+  const ctxColab = document.getElementById("chartColab").getContext("2d");
+  if (chartColabInstance) chartColabInstance.destroy();
+  chartColabInstance = new Chart(ctxColab, {
+    type: "bar",
+    data: {
+      labels: colabLabels,
+      datasets: [{
+        data: colabValues
+      }]
+    },
+    options: {
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: { ticks: { autoSkip: false } },
+        y: { beginAtZero: true, precision: 0 }
+      }
+    }
+  });
+
+  const listaPend = document.getElementById("listaPendentesRevisao");
+  listaPend.innerHTML = "";
+
+  if (pendentes.length === 0) {
+    listaPend.innerHTML = "<p>Nenhum registro pendente de revisão. 🎉</p>";
+    return;
+  }
+
+  pendentes.forEach(r => {
+    const motivo = r.motivo || "Não informado";
+    const criadoPor = r.criadoPor || "desconhecido";
+
+    const row = document.createElement("div");
+    row.classList.add("item", "admin-row");
+    row.style.cursor = "default";
+    row.innerHTML = `
+      <div class="avatar" style="background:${gerarCor(r.nome)}">${getInitials(r.nome)}</div>
+      <div style="flex:1;">
+        <strong>${r.nome}</strong> — ${r.tipo.toUpperCase()}<br>
+        <small>${r.data}</small><br>
+        <small>Motivo: ${motivo}</small><br>
+        <small>Criado por: ${criadoPor}</small><br>
+        <span class="badge-pendente">⌛ Pendente de revisão</span><br>
+        <span style="font-size:13px;">${r.descricao}</span><br>
+        ${r.anexoNome ? `<a class="anexo-link" href="${r.anexo}" target="_blank" download="${r.anexoNome}">📎 Ver anexo</a>` : ""}
+      </div>
+      <div class="admin-actions">
+        <button class="admin-pill-btn secondary revisar-revisao-btn" data-id="${r.id}">
+          Marcar como revisado
+        </button>
+      </div>
+    `;
+    listaPend.appendChild(row);
+  });
+
+  listaPend.querySelectorAll(".revisar-revisao-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const id = btn.getAttribute("data-id");
+      await toggleRevisaoRegistro(id);
+      await renderRevisaoDashboard();
+      await renderRegistrosAdmin();
+      renderListaGeral(document.getElementById("buscarColaborador").value || "");
+    };
+  });
+}
+
+/* ---------------- INÍCIO ---------------- */
+checkLogin();
+</script>
+
+</body>
+</html>
